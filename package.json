@@ -1,0 +1,37 @@
+{
+  "name": "music-ohtoai-top",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "music.ohtoai.top — 个人音乐库播放器，Cloudflare Workers + R2 + D1",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit -p tsconfig.app.json && vite build",
+    "preview": "vite preview",
+    "dev:worker": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
+    "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
+    "db:init:local": "wrangler d1 execute music-db --local --file=migrations/0001_init.sql",
+    "db:init:remote": "wrangler d1 execute music-db --remote --file=migrations/0001_init.sql"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.90.0",
+    "hono": "^4.13.24",
+    "music-metadata": "^13.2.2",
+    "pinia": "^3.0.4",
+    "qrcode": "^1.5.4",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260611.1",
+    "@types/node": "^22.18.0",
+    "@types/qrcode": "^1.5.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vue-tsc": "^3.4.1",
+    "wrangler": "4.100.0"
+  }
+}

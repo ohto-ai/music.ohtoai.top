@@ -1,0 +1,56 @@
+# music.ohtoai.top · Cloudflare Worker + Static Assets + R2 + D1
+#
+# 部署：npm run deploy
+# 本地：先 npm run build，再 npm run dev:worker（另开终端 npm run dev）
+#
+# 首次部署前必须做的三件事（详见 SETUP.md）：
+#   1) wrangler d1 create music-db        → 把 database_id 换到下面
+#   2) wrangler r2 bucket create music-ohtoai
+#   3) 给 R2 桶绑定 media.ohtoai.top 自定义域名，并配置缓存规则
+
+name = "music-ohtoai"
+main = "server/worker.ts"
+compatibility_date = "2026-06-18"
+
+# 静态资源（Vue 构建产物）由同一个 Worker 直接提供；
+# SPA 路由回退到 index.html。静态资源请求本身不计入 Worker 请求额度。
+assets = { directory = "./dist", binding = "ASSETS", not_found_handling = "single-page-application" }
+
+# ---------- 绑定 ----------
+
+[[d1_databases]]
+binding = "DB"
+database_name = "music-db"
+# 执行 `npx wrangler d1 create music-db` 后替换成真实 ID。
+# 本地开发（wrangler dev）会使用本地 SQLite，不依赖这个 ID。
+database_id = "757ba8d6-e973-4c2a-9be6-2ced835034b9"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "music-ohtoai"
+
+# ---------- 配置项 ----------
+
+[vars]
+# R2 桶的公开自定义域名。音频和封面走这里直出，不经过 Worker。
+# 本地开发时 .dev.vars 会把它覆盖为空，改走 /api/media/ 代理。
+MEDIA_BASE = "https://media.ohtoai.top"
+SITE_NAME = "OhtoAi Music"
+
+# 默认音质。网易云：standard / higher / exhigh / lossless / hires
+# 酷狗：128 / 320 / flac
+DEFAULT_NETEASE_QUALITY = "exhigh"
+DEFAULT_KUGOU_QUALITY = "320"
+
+# ---------- 自定义域名 ----------
+# 需要 ohtoai.top 的 DNS 托管在同一 Cloudflare 账号下。
+# 首次部署若提示域名冲突，可先在 Workers 面板手动添加，再注释掉这里。
+[[routes]]
+pattern = "music.ohtoai.top"
+custom_domain = true
+
+# 说明：
+# ADMIN_PASSWORD / SESSION_SECRET / SOURCE_COOKIE_KEY 是 Secret，不要写进本文件。
+#   npx wrangler secret put ADMIN_PASSWORD
+#   npx wrangler secret put SESSION_SECRET
+#   npx wrangler secret put SOURCE_COOKIE_KEY

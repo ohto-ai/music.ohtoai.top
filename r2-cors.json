@@ -1,0 +1,26 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://music.ohtoai.top",
+          "http://localhost:5173",
+          "http://127.0.0.1:5173",
+          "http://localhost:8787",
+          "http://127.0.0.1:8787"
+        ],
+        "methods": ["GET", "HEAD"],
+        "headers": ["Range", "If-None-Match", "If-Modified-Since"]
+      },
+      "exposeHeaders": [
+        "Content-Length",
+        "Content-Range",
+        "Accept-Ranges",
+        "ETag",
+        "Last-Modified"
+      ],
+      "id": "music-ohtoai-web",
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

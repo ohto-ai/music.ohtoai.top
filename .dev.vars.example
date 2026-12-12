@@ -1,0 +1,10 @@
+# 复制为 .dev.vars（已被 .gitignore 忽略）
+ADMIN_PASSWORD=dev-password
+# 至少 32 个随机字符：node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+SESSION_SECRET=please-change-me-to-a-long-random-string
+# 32 字节 base64：node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+SOURCE_COOKIE_KEY=please-change-me-to-a-32-byte-base64-key
+
+# 本地 R2 没有公开域名，留空让音频/封面走 Worker 代理
+MEDIA_BASE=
+SITE_NAME=OhtoAi Music

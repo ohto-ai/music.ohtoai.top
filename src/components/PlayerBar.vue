@@ -37,6 +37,14 @@ const maxDuration = computed(
 const displayTime = computed(() =>
   dragging.value ? dragValue.value : player.currentTime,
 )
+const progressStyle = computed<Record<string, string>>(() => {
+  const max = maxDuration.value
+  const percent = max > 0 ? Math.min(100, Math.max(0, (displayTime.value / max) * 100)) : 0
+  return { '--progress': `${percent}%` }
+})
+const volumeStyle = computed<Record<string, string>>(() => ({
+  '--progress': `${Math.round((player.muted ? 0 : player.volume) * 100)}%`,
+}))
 
 function onSeekInput(event: Event) {
   dragging.value = true
@@ -55,22 +63,25 @@ function openNowPlaying() {
 </script>
 
 <template>
-  <div v-if="player.currentSong" class="player-bar">
+  <div v-if="player.currentSong" class="player-bar" :class="{ playing: player.isPlaying }">
     <div class="player-left">
-      <div style="cursor: pointer" @click="openNowPlaying">
-        <CoverImage :src="player.currentSong.coverUrl" :size="52" :radius="10" :icon-size="18" />
-      </div>
-      <div class="player-song" @click="openNowPlaying">
-        <div class="player-song-title">{{ player.currentSong.title }}</div>
-        <div class="player-song-artist">
-          {{ player.currentSong.artist }}
-          <span
-            class="badge badge-source"
-            :class="player.currentSong.source === 'r2' ? 'local' : player.currentSong.source"
-            style="margin-left: 5px"
-          >
-            {{ sourceLabel(player.currentSong.source) }}
-          </span>
+      <div :key="player.currentSong.id" class="player-track">
+        <div class="player-cover" @click="openNowPlaying">
+          <CoverImage :src="player.currentSong.coverUrl" :size="52" :radius="10" :icon-size="18" />
+          <span class="player-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="player-song" @click="openNowPlaying">
+          <div class="player-song-title">{{ player.currentSong.title }}</div>
+          <div class="player-song-artist">
+            {{ player.currentSong.artist }}
+            <span
+              class="badge badge-source"
+              :class="player.currentSong.source === 'r2' ? 'local' : player.currentSong.source"
+              style="margin-left: 5px"
+            >
+              {{ sourceLabel(player.currentSong.source) }}
+            </span>
+          </div>
         </div>
       </div>
       <button
@@ -123,6 +134,7 @@ function openNowPlaying() {
           :max="maxDuration || 0"
           step="0.1"
           :value="displayTime"
+          :style="progressStyle"
           aria-label="播放进度"
           @input="onSeekInput"
           @change="onSeekChange"
@@ -156,6 +168,7 @@ function openNowPlaying() {
         max="1"
         step="0.01"
         :value="player.muted ? 0 : player.volume"
+        :style="volumeStyle"
         aria-label="音量"
         @input="onVolumeInput"
       />

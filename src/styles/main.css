@@ -1092,6 +1092,7 @@ button {
   background: rgba(14, 14, 20, 0.86);
   backdrop-filter: blur(26px) saturate(1.2);
   border-top: 1px solid var(--border);
+  isolation: isolate;
   animation: player-rise 0.42s cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
 .player-bar::before {
@@ -1133,6 +1134,35 @@ button {
   100% {
     transform: translateX(340%);
     opacity: 0;
+  }
+}
+.player-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(46% 150% at 50% 115%, rgba(167, 139, 250, 0.55), transparent 72%),
+    radial-gradient(30% 140% at 15% 120%, rgba(34, 211, 238, 0.35), transparent 75%),
+    radial-gradient(30% 140% at 85% 120%, rgba(34, 211, 238, 0.35), transparent 75%);
+}
+.player-bar.playing::after {
+  animation: bar-breathe 5.5s ease-in-out infinite;
+}
+/* 拿到音频频谱数据后，呼吸动画交给 --beat-level 驱动 */
+:root.beat-live .player-bar.playing::after {
+  animation: none;
+  opacity: calc(var(--beat-level, 0) * 0.4);
+}
+@keyframes bar-breathe {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.24;
   }
 }
 .player-left {
@@ -2516,5 +2546,9 @@ button {
   .player-play svg,
   .player-bar .player-progress .range {
     animation: none !important;
+  }
+  .player-bar::after {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }

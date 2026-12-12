@@ -204,7 +204,7 @@ npx wrangler r2 bucket domain list music-ohtoai
 
 ### 3.2 CORS
 
-封面动态取色需要在 `<canvas>` 里读取 R2 图片，所以媒体域名必须允许站点来源跨域：
+封面动态取色需要在 `<canvas>` 里读取 R2 图片，播放栏的节奏律动也需要用 Web Audio 分析音频波形，两者都要求媒体域名允许站点来源跨域：
 
 ```bash
 npx wrangler r2 bucket cors set music-ohtoai --file=r2-cors.json
@@ -216,7 +216,7 @@ npx wrangler r2 bucket cors list music-ohtoai
 - `https://music.ohtoai.top`
 - 本地开发用的 `localhost:5173` / `127.0.0.1:5173` / `8787`
 
-音频 `<audio>` 播放本身不需要 CORS；如果不需要封面取色，可以跳过这一步，但建议保留。
+注意：播放器给音频元素设置了 `crossOrigin="anonymous"` 以便分析频谱。如果 R2 媒体域名没有配置 CORS，跨域音频会直接加载失败。不要跳过这一步；本地开发走 `/api/media/` 同源代理，不受影响。
 
 ### 3.3 边缘缓存（强烈建议）
 

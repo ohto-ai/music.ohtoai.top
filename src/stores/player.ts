@@ -39,6 +39,20 @@ let lastSaveAt = 0
 let mediaSessionBound = false
 let currentProxySrc: string | null = null
 
+// 音频律动分析：低频频段能量 → CSS 变量 --beat-level
+const BEAT_VAR = '--beat-level'
+const BEAT_CLASS = 'beat-live'
+
+let audioCtx: AudioContext | null = null
+let analyser: AnalyserNode | null = null
+let beatGain: GainNode | null = null
+let beatBins: Uint8Array<ArrayBuffer> | null = null
+let beatFrame = 0
+let beatLevel = 0
+let beatPeak = 0.12
+let beatPaintedAt = 0
+let visibilityBound = false
+
 function readPersisted(): PersistedPlayer | null {
   try {
     const raw = localStorage.getItem(PERSIST_KEY)
@@ -145,9 +159,139 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  /**
+   * 在用户手势里尽量把 AudioContext 解锁为 running。
+   * 分析器只在 running 时接入，避免挂起的上下文把声音吞掉。
+   */
+  function unlockBeatContext() {
+    if (typeof window === 'undefined') return
+    if (!audioCtx) {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Ctor) return
+      try {
+        audioCtx = new Ctor()
+      } catch {
+        audioCtx = null
+        return
+      }
+    }
+    if (!visibilityBound) {
+      visibilityBound = true
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && audioCtx && isPlaying.value) {
+          void audioCtx.resume().catch(() => undefined)
+        }
+      })
+    }
+    if (audioCtx.state === 'suspended') {
+      void audioCtx.resume().catch(() => undefined)
+    }
+  }
+
+  function attachBeatAnalyser(): boolean {
+    if (analyser) return true
+    if (!audioCtx || audioCtx.state !== 'running' || !audio) return false
+    let source: MediaElementAudioSourceNode | null = null
+    let connected = false
+    try {
+      source = audioCtx.createMediaElementSource(audio)
+      const node = audioCtx.createAnalyser()
+      node.fftSize = 1024
+      node.smoothingTimeConstant = 0.5
+      const gain = audioCtx.createGain()
+      gain.gain.value = muted.value ? 0 : volume.value
+      source.connect(node)
+      node.connect(gain)
+      gain.connect(audioCtx.destination)
+      connected = true
+      analyser = node
+      beatGain = gain
+      beatBins = new Uint8Array(node.frequencyBinCount)
+      // 接入图之后元素自身的 volume/muted 不再可靠，统一交给 GainNode
+      audio.volume = 1
+      audio.muted = false
+      document.documentElement.classList.add(BEAT_CLASS)
+      return true
+    } catch {
+      // 音源节点已接管输出，接不上分析链时直接连到输出，避免静音
+      if (source && !connected) {
+        try {
+          source.connect(audioCtx.destination)
+        } catch {
+          // ignore
+        }
+      }
+      return false
+    }
+  }
+
+  function syncOutputGain() {
+    if (!beatGain || !audioCtx) return false
+    beatGain.gain.setTargetAtTime(
+      muted.value ? 0 : volume.value,
+      audioCtx.currentTime,
+      0.02,
+    )
+    return true
+  }
+
+  function startBeatLoop() {
+    if (typeof window === 'undefined') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (!attachBeatAnalyser()) {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        void audioCtx
+          .resume()
+          .then(() => {
+            if (isPlaying.value && !beatFrame && attachBeatAnalyser()) {
+              beatFrame = requestAnimationFrame(beatTick)
+            }
+          })
+          .catch(() => undefined)
+      }
+      return
+    }
+    if (!beatFrame) beatFrame = requestAnimationFrame(beatTick)
+  }
+
+  function beatTick(now: number) {
+    beatFrame = 0
+    if (!analyser || !beatBins) return
+
+    analyser.getByteFrequencyData(beatBins)
+    const binHz = (audioCtx?.sampleRate || 48000) / analyser.fftSize
+    const from = Math.max(1, Math.round(36 / binHz))
+    const to = Math.min(beatBins.length, Math.max(from + 2, Math.round(220 / binHz)))
+    let sum = 0
+    for (let i = from; i < to; i += 1) sum += beatBins[i]
+
+    // 自动增益：用缓慢衰减的峰值归一化，让安静的歌也有起伏
+    const raw = sum / (Math.max(1, to - from) * 255)
+    beatPeak = Math.max(0.08, raw, beatPeak * 0.996)
+    const target = Math.min(1, raw / beatPeak)
+    beatLevel += (target - beatLevel) * (target > beatLevel ? 0.7 : 0.12)
+
+    if (now - beatPaintedAt > 32) {
+      beatPaintedAt = now
+      document.documentElement.style.setProperty(BEAT_VAR, beatLevel.toFixed(3))
+    }
+
+    if (isPlaying.value || beatLevel > 0.01) {
+      beatFrame = requestAnimationFrame(beatTick)
+    } else {
+      beatLevel = 0
+      beatPeak = 0.12
+      document.documentElement.style.setProperty(BEAT_VAR, '0')
+    }
+  }
+
   function ensureAudio(): HTMLAudioElement {
     if (audio) return audio
     audio = new Audio()
+    // 跨域音源需要 CORS 模式才能被 Web Audio 分析（R2 已配置 CORS）
+    audio.crossOrigin = 'anonymous'
     audio.preload = 'metadata'
     audio.volume = volume.value
     audio.muted = muted.value
@@ -195,6 +339,7 @@ export const usePlayerStore = defineStore('player', () => {
     })
     audio.addEventListener('playing', () => {
       loading.value = false
+      startBeatLoop()
     })
     audio.addEventListener('waiting', () => {
       loading.value = true
@@ -210,6 +355,7 @@ export const usePlayerStore = defineStore('player', () => {
   async function loadCurrent(autoplay = true, seekSeconds?: number) {
     const song = currentSong.value
     if (!song) return
+    unlockBeatContext()
     const token = ++loadToken
     loading.value = true
     error.value = null
@@ -270,8 +416,13 @@ export const usePlayerStore = defineStore('player', () => {
       delete el.dataset.proxy
       el.dataset.songId = song.id
       el.src = src
-      el.volume = volume.value
-      el.muted = muted.value
+      if (beatGain) {
+        el.volume = 1
+        el.muted = false
+      } else {
+        el.volume = volume.value
+        el.muted = muted.value
+      }
       duration.value = song.durationMs ? song.durationMs / 1000 : 0
       pendingSeekMs =
         seekSeconds != null ? Math.max(0, seekSeconds) * 1000 : null
@@ -405,6 +556,7 @@ export const usePlayerStore = defineStore('player', () => {
   function toggle() {
     const song = currentSong.value
     if (!song) return
+    unlockBeatContext()
     const el = ensureAudio()
     if (isPlaying.value) {
       el.pause()
@@ -521,14 +673,14 @@ export const usePlayerStore = defineStore('player', () => {
 
   function setVolume(value: number) {
     volume.value = Math.max(0, Math.min(1, value))
-    if (audio) audio.volume = volume.value
     if (volume.value > 0) muted.value = false
+    if (!syncOutputGain() && audio) audio.volume = volume.value
     saveState()
   }
 
   function toggleMute() {
     muted.value = !muted.value
-    if (audio) audio.muted = muted.value
+    if (!syncOutputGain() && audio) audio.muted = muted.value
     saveState()
   }
 
@@ -596,8 +748,10 @@ export const usePlayerStore = defineStore('player', () => {
     muted.value = saved.muted
     mode.value = saved.mode
     if (audio) {
-      audio.volume = volume.value
-      audio.muted = muted.value
+      if (!syncOutputGain()) {
+        audio.volume = volume.value
+        audio.muted = muted.value
+      }
     }
     if (!saved.queueIds.length) return
     const songs = saved.queueIds.map((id) => songMap.get(id)).filter((song): song is Song => Boolean(song))

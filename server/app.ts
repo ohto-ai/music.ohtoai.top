@@ -676,6 +676,7 @@ app.get('/api/auth/sso/callback', async (c) => {
   const token = await createSsoSessionToken(
     c.env,
     result.user.email?.trim() || result.user.sub,
+    result.sessionExpiresAt,
   )
   if (!token) {
     return c.redirect('/admin?sso_error=session_not_configured', 302)

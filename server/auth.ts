@@ -97,5 +97,3 @@ export function sameOrigin(request: Request): boolean {
     return false
   }
 }
-
-export const SESSION_MAX_AGE_SECONDS = SESSION_TTL_MS / 1000

@@ -40,6 +40,10 @@ onMounted(async () => {
   }
 })
 
+function ssoLogin() {
+  window.location.href = '/api/auth/sso/login?return_to=%2Fadmin'
+}
+
 async function login() {
   if (!password.value) return
   loginBusy.value = true
@@ -77,13 +81,14 @@ async function logout() {
       <p class="admin-login-desc">
         music.ohtoai.top · 上传歌曲、导入链接、编辑封面与歌词
       </p>
-      <a
+      <button
         class="btn btn-secondary"
-        href="/api/auth/sso/login?return_to=%2Fadmin"
-        style="width: 100%; justify-content: center; margin-bottom: 12px; text-decoration: none"
+        type="button"
+        style="width: 100%; justify-content: center; margin-bottom: 12px"
+        @click="ssoLogin"
       >
         使用 ohtoai SSO 登录
-      </a>
+      </button>
       <div class="dim" style="text-align: center; font-size: 12px; margin-bottom: 12px">
         或使用管理密码
       </div>

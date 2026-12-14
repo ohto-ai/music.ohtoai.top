@@ -11,6 +11,8 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 interface SessionPayload {
   exp: number
+  /** SSO 登录时记录授权服务器返回的邮箱；密码登录为空。 */
+  ssoEmail?: string
 }
 
 function secret(env: Env): string | null {
@@ -31,12 +33,51 @@ async function sign(env: Env, value: string): Promise<string | null> {
   return base64UrlEncode(signature)
 }
 
-export async function createSessionToken(env: Env): Promise<string | null> {
+async function createSessionTokenWith(
+  env: Env,
+  ssoEmail?: string,
+): Promise<string | null> {
   const payload: SessionPayload = { exp: now() + SESSION_TTL_MS }
+  if (ssoEmail) payload.ssoEmail = ssoEmail
   const body = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
   const signature = await sign(env, body)
   if (!signature) return null
   return `${body}.${signature}`
+}
+
+export async function createSessionToken(env: Env): Promise<string | null> {
+  return createSessionTokenWith(env)
+}
+
+export async function createSsoSessionToken(
+  env: Env,
+  email: string,
+): Promise<string | null> {
+  return createSessionTokenWith(env, email)
+}
+
+export async function readAdminSession(
+  request: Request,
+  env: Env,
+): Promise<SessionPayload | null> {
+  const token = readCookie(request, SESSION_COOKIE)
+  if (!token) return null
+  const dot = token.lastIndexOf('.')
+  if (dot <= 0) return null
+  const body = token.slice(0, dot)
+  const signature = token.slice(dot + 1)
+  const expected = await sign(env, body)
+  if (!expected || !constantTimeEqual(expected, signature)) return null
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(body))) as SessionPayload
+    if (typeof payload.exp !== 'number' || payload.exp <= now()) return null
+    if (payload.ssoEmail !== undefined && typeof payload.ssoEmail !== 'string') {
+      return null
+    }
+    return payload
+  } catch {
+    return null
+  }
 }
 
 export async function verifySessionToken(env: Env, token: string | null | undefined): Promise<boolean> {

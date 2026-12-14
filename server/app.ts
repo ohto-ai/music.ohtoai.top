@@ -7,9 +7,16 @@ import {
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
   createSessionToken,
+  createSsoSessionToken,
   isAdmin,
+  readAdminSession,
   sameOrigin,
 } from './auth'
+import {
+  beginSsoLogin,
+  finishSsoLogin,
+  ssoConfigured,
+} from './sso'
 import {
   audioUrlFor,
   buildLibrary,
@@ -637,7 +644,57 @@ app.delete('/api/explore/auth/kugou', async (c) => {
 // ---------------------------------------------------------------------------
 
 app.get('/api/auth/session', async (c) => {
-  return c.json({ authenticated: await isAdmin(c.req.raw, c.env) })
+  const session = await readAdminSession(c.req.raw, c.env)
+  return c.json({
+    authenticated: Boolean(session),
+    email: session?.ssoEmail ?? null,
+  })
+})
+
+app.get('/api/auth/sso/login', async (c) => {
+  if (!ssoConfigured(c.env)) {
+    return c.redirect('/admin?sso_error=sso_not_configured', 302)
+  }
+  const returnTo = c.req.query('return_to') || '/admin'
+  return beginSsoLogin(c.env, c.req.raw, returnTo, '/admin')
+})
+
+app.get('/api/auth/sso/callback', async (c) => {
+  if (!ssoConfigured(c.env)) {
+    return c.redirect('/admin?sso_error=sso_not_configured', 302)
+  }
+
+  const result = await finishSsoLogin(c.env, c.req.raw)
+  if (!result.ok) {
+    const response = c.redirect(
+      `/admin?sso_error=${encodeURIComponent(result.error)}`,
+      302,
+    )
+    for (const cookie of result.setCookies) {
+      response.headers.append('Set-Cookie', cookie)
+    }
+    return response
+  }
+
+  const token = await createSsoSessionToken(
+    c.env,
+    result.user.email?.trim() || result.user.sub,
+  )
+  if (!token) {
+    return c.redirect('/admin?sso_error=session_not_configured', 302)
+  }
+  setCookie(c, SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: new URL(c.req.url).protocol === 'https:',
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  })
+  const response = c.redirect(result.returnTo || '/admin', 303)
+  for (const cookie of result.setCookies) {
+    response.headers.append('Set-Cookie', cookie)
+  }
+  return response
 })
 
 app.post('/api/auth/login', async (c) => {

@@ -169,7 +169,7 @@ custom_domain = true
 
 如果 `music.ohtoai.top` 已经被其他 Worker / Pages 项目占用，先删除旧绑定，或者在部署时注释掉 `[[routes]]`，之后在 Dashboard 里给 Worker 添加自定义域名：
 
-> Workers & Pages → `music-ohtoai` → Settings → Domains & Routes → Add → Custom domain
+> Workers & Pages → `music` → Settings → Domains & Routes → Add → Custom domain
 
 ---
 

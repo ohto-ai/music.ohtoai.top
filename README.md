@@ -159,6 +159,32 @@ npm run dev                        # 终端 B：Vite，端口 5173
 - 本地上传：自动提取内嵌封面，管理端可自定义 / 还原 / 移除
 - 外部歌曲：直接使用平台封面 URL
 
+
+## ohtoai SSO 管理登录
+
+管理端在密码登录之外增加了 `https://sso.ohtoai.top` 单点登录：
+
+- 生产客户端：`music`
+- 生产回调：`https://music.ohtoai.top/api/auth/sso/callback`
+- `wrangler.toml` 已配置 `SSO_AUTH` Service Binding 和 `SSO_ISSUER` / `SSO_CLIENT_ID` / `SSO_REDIRECT_URI`。
+- 部署前设置 Secret：
+
+```bash
+npx wrangler secret put SSO_CLIENT_SECRET
+npx wrangler secret put SSO_INTERNAL_SECRET   # 与 sso-auth 相同
+npx wrangler secret put SSO_STATE_SECRET
+```
+
+SSO 成功后签发本站的 `music_session` Cookie（30 天）；原来的管理密码继续可用。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8787` 回调；新克隆按 `.dev.vars.example` 填写，构建后运行：
+
+```bash
+npm run build
+npm run dev:worker
+# 打开 http://127.0.0.1:8787/admin
+```
+
+注意 8787 不能同时被旧的 dev server 占用。退出管理端只清除本站会话，全局 SSO 仍保留。
+
 ## 免费计划与限制
 
 以 Cloudflare 当前额度为准，大致为：

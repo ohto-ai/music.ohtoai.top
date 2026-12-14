@@ -8,7 +8,7 @@
 #   2) wrangler r2 bucket create music-ohtoai
 #   3) 给 R2 桶绑定 media.ohtoai.top 自定义域名，并配置缓存规则
 
-name = "music-ohtoai"
+name = "music"
 main = "server/worker.ts"
 compatibility_date = "2026-06-18"
 
@@ -29,6 +29,10 @@ database_id = "757ba8d6-e973-4c2a-9be6-2ced835034b9"
 binding = "BUCKET"
 bucket_name = "music-ohtoai"
 
+[[services]]
+binding = "SSO_AUTH"
+service = "sso-auth"
+
 # ---------- 配置项 ----------
 
 [vars]
@@ -41,6 +45,11 @@ SITE_NAME = "OhtoAi Music"
 # 酷狗：128 / 320 / flac
 DEFAULT_NETEASE_QUALITY = "exhigh"
 DEFAULT_KUGOU_QUALITY = "320"
+
+# ohtoai SSO 管理端登录（客户端密钥 / 内部校验密钥 / state 签名密钥用 wrangler secret）
+SSO_ISSUER = "https://sso.ohtoai.top"
+SSO_CLIENT_ID = "music"
+SSO_REDIRECT_URI = "https://music.ohtoai.top/api/auth/sso/callback"
 
 # ---------- 自定义域名 ----------
 # 需要 ohtoai.top 的 DNS 托管在同一 Cloudflare 账号下。

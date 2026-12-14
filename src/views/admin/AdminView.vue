@@ -20,7 +20,8 @@ const router = useRouter()
 
 const password = ref('')
 const loginBusy = ref(false)
-const loginError = ref('')
+const ssoError = new URLSearchParams(window.location.search).get('sso_error')
+const loginError = ref(ssoError ? `SSO 登录失败：${ssoError}` : '')
 
 const titles: Record<string, string> = {
   'admin-songs': '歌曲库',
@@ -76,6 +77,16 @@ async function logout() {
       <p class="admin-login-desc">
         music.ohtoai.top · 上传歌曲、导入链接、编辑封面与歌词
       </p>
+      <a
+        class="btn btn-secondary"
+        href="/api/auth/sso/login?return_to=%2Fadmin"
+        style="width: 100%; justify-content: center; margin-bottom: 12px; text-decoration: none"
+      >
+        使用 ohtoai SSO 登录
+      </a>
+      <div class="dim" style="text-align: center; font-size: 12px; margin-bottom: 12px">
+        或使用管理密码
+      </div>
       <form class="admin-login-form" @submit.prevent="login">
         <input
           v-model="password"

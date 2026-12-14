@@ -9,6 +9,17 @@ export interface Env {
   ADMIN_PASSWORD?: string
   SESSION_SECRET?: string
   SOURCE_COOKIE_KEY?: string
+
+  /** ohtoai SSO 管理端登录。 */
+  SSO_ISSUER?: string
+  SSO_CLIENT_ID?: string
+  SSO_CLIENT_SECRET?: string
+  SSO_REDIRECT_URI?: string
+  SSO_INTERNAL_SECRET?: string
+  SSO_STATE_SECRET?: string
+  SSO_ALLOWED_RETURN_ORIGINS?: string
+  SSO_ALLOW_PUBLIC_FALLBACK?: string
+  SSO_AUTH?: Fetcher
 }
 
 export type AppEnv = {

@@ -6,7 +6,6 @@ export interface Env {
   SITE_NAME: string
   DEFAULT_NETEASE_QUALITY: string
   DEFAULT_KUGOU_QUALITY: string
-  ADMIN_PASSWORD?: string
   SESSION_SECRET?: string
   SOURCE_COOKIE_KEY?: string
 

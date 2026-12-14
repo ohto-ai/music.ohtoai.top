@@ -6,7 +6,6 @@ import type { ImportItem, Playlist, SourceAccountStatus } from '../shared/types'
 import {
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
-  createSessionToken,
   createSsoSessionToken,
   isAdmin,
   readAdminSession,
@@ -30,7 +29,6 @@ import {
   audioExtFromMime,
   audioMimeFromExt,
   clampInt,
-  constantTimeEqual,
   fetchWithTimeout,
   getClientIp,
   isAllowedAudioExt,
@@ -695,48 +693,6 @@ app.get('/api/auth/sso/callback', async (c) => {
     response.headers.append('Set-Cookie', cookie)
   }
   return response
-})
-
-app.post('/api/auth/login', async (c) => {
-  if (!c.env.ADMIN_PASSWORD || !c.env.SESSION_SECRET) {
-    return fail(c, '服务端尚未配置 ADMIN_PASSWORD / SESSION_SECRET', 503)
-  }
-  if (!sameOrigin(c.req.raw)) return fail(c, '跨域请求被拒绝', 403)
-
-  const body = await readJson<{ password?: string }>(c)
-  const password = typeof body?.password === 'string' ? body.password : ''
-  const ip = getClientIp(c.req.raw)
-  const since = now() - 10 * 60 * 1000
-
-  const attempts = await c.env.DB.prepare(
-    'SELECT COUNT(*) AS count FROM login_attempts WHERE ip = ? AND ts > ?',
-  )
-    .bind(ip, since)
-    .first<{ count: number }>()
-  if ((attempts?.count || 0) >= 8) {
-    return fail(c, '尝试次数过多，请 10 分钟后再试', 429)
-  }
-
-  if (!password || !constantTimeEqual(password, c.env.ADMIN_PASSWORD)) {
-    await c.env.DB.prepare('INSERT INTO login_attempts (ip, ts) VALUES (?, ?)')
-      .bind(ip, now())
-      .run()
-    await c.env.DB.prepare('DELETE FROM login_attempts WHERE ts < ?').bind(since).run()
-    return fail(c, '密码错误', 401)
-  }
-
-  await c.env.DB.prepare('DELETE FROM login_attempts WHERE ip = ?').bind(ip).run()
-  const token = await createSessionToken(c.env)
-  if (!token) return fail(c, '会话密钥配置无效', 500)
-
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: new URL(c.req.url).protocol === 'https:',
-    sameSite: 'Lax',
-    path: '/',
-    maxAge: SESSION_MAX_AGE_SECONDS,
-  })
-  return c.json({ ok: true })
 })
 
 app.post('/api/auth/logout', async (c) => {

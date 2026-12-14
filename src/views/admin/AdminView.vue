@@ -18,10 +18,7 @@ const toast = useToastStore()
 const route = useRoute()
 const router = useRouter()
 
-const password = ref('')
-const loginBusy = ref(false)
 const ssoError = new URLSearchParams(window.location.search).get('sso_error')
-const loginError = ref(ssoError ? `SSO 登录失败：${ssoError}` : '')
 
 const titles: Record<string, string> = {
   'admin-songs': '歌曲库',
@@ -42,22 +39,6 @@ onMounted(async () => {
 
 function ssoLogin() {
   window.location.href = `/api/auth/sso/login?return_to=%2Fadmin&_=${Date.now()}`
-}
-
-async function login() {
-  if (!password.value) return
-  loginBusy.value = true
-  loginError.value = ''
-  try {
-    await admin.login(password.value)
-    password.value = ''
-    toast.push('登录成功', 'success')
-    router.replace('/admin/songs')
-  } catch (error) {
-    loginError.value = error instanceof Error ? error.message : '登录失败'
-  } finally {
-    loginBusy.value = false
-  }
 }
 
 async function logout() {
@@ -81,32 +62,20 @@ async function logout() {
       <p class="admin-login-desc">
         music.ohtoai.top · 上传歌曲、导入链接、编辑封面与歌词
       </p>
+      <div v-if="ssoError" style="color: var(--danger); font-size: 12px; margin-bottom: 10px">
+        SSO 登录失败：{{ ssoError }}
+      </div>
       <button
-        class="btn btn-secondary"
+        class="btn btn-primary"
         type="button"
-        style="width: 100%; justify-content: center; margin-bottom: 12px"
+        style="width: 100%; justify-content: center"
         @click="ssoLogin"
       >
         使用 ohtoai SSO 登录
       </button>
-      <div class="dim" style="text-align: center; font-size: 12px; margin-bottom: 12px">
-        或使用管理密码
-      </div>
-      <form class="admin-login-form" @submit.prevent="login">
-        <input
-          v-model="password"
-          class="input"
-          type="password"
-          placeholder="管理密码"
-          autocomplete="current-password"
-          autofocus
-        />
-        <div v-if="loginError" style="color: var(--danger); font-size: 12px">{{ loginError }}</div>
-        <button class="btn btn-primary" type="submit" :disabled="loginBusy || !password">
-          <span v-if="loginBusy" class="spinner" style="width: 14px; height: 14px"></span>
-          {{ loginBusy ? '正在登录…' : '登录' }}
-        </button>
-      </form>
+      <p class="dim" style="text-align: center; font-size: 12px; margin-top: 12px">
+        管理密码入口已移除
+      </p>
       <RouterLink to="/" class="dim" style="display: block; text-align: center; margin-top: 18px; font-size: 12px">
         返回音乐站
       </RouterLink>

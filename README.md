@@ -1,3 +1,5 @@
+> **管理端认证已更新：现在只支持 ohtoai SSO，管理密码入口已移除。** 本文中涉及 ADMIN_PASSWORD / 管理密码的旧段落仅作历史说明。
+
 # music.ohtoai.top
 
 一个跑在 **Cloudflare 免费计划**上的个人音乐网站：
@@ -162,7 +164,7 @@ npm run dev                        # 终端 B：Vite，端口 5173
 
 ## ohtoai SSO 管理登录
 
-管理端在密码登录之外增加了 `https://sso.ohtoai.top` 单点登录：
+管理端只支持 `https://sso.ohtoai.top` 单点登录（管理密码入口已移除）：
 
 - 生产客户端：`music`
 - 生产回调：`https://music.ohtoai.top/api/auth/sso/callback`
@@ -175,7 +177,7 @@ npx wrangler secret put SSO_INTERNAL_SECRET   # 与 sso-auth 相同
 npx wrangler secret put SSO_STATE_SECRET
 ```
 
-SSO 成功后签发本站的 `music_session` Cookie（30 天）；原来的管理密码继续可用。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8787` 回调；新克隆按 `.dev.vars.example` 填写，构建后运行：
+SSO 成功后签发本站的 `music_session` Cookie（30 天）；只接受 SSO 会话。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8787` 回调；新克隆按 `.dev.vars.example` 填写，构建后运行：
 
 ```bash
 npm run build

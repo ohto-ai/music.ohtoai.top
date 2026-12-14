@@ -128,11 +128,6 @@ export const api = {
   },
 
   session: () => request<{ authenticated: boolean; email?: string | null }>('/api/auth/session'),
-  login: (password: string) =>
-    request<{ ok: true }>('/api/auth/login', {
-      method: 'POST',
-      body: jsonBody({ password }),
-    }),
   logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
 
   admin: {

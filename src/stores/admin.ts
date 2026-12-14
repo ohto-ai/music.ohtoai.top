@@ -25,12 +25,6 @@ export const useAdminStore = defineStore('admin', () => {
     }
   }
 
-  async function login(password: string): Promise<void> {
-    await api.login(password)
-    authenticated.value = true
-    await load()
-  }
-
   async function logout(): Promise<void> {
     try {
       await api.logout()
@@ -68,7 +62,6 @@ export const useAdminStore = defineStore('admin', () => {
     data,
     error,
     check,
-    login,
     logout,
     load,
     refresh,

@@ -7,7 +7,6 @@ import {
 } from './util'
 
 export const SESSION_COOKIE = 'music_session'
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 interface SessionPayload {
   exp: number
@@ -36,9 +35,10 @@ async function sign(env: Env, value: string): Promise<string | null> {
 export async function createSsoSessionToken(
   env: Env,
   email: string,
+  sessionExpiresAt: number,
 ): Promise<string | null> {
   const payload: SessionPayload = {
-    exp: now() + SESSION_TTL_MS,
+    exp: sessionExpiresAt * 1000,
     ssoEmail: email,
   }
   const body = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))

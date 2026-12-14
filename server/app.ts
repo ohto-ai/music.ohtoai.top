@@ -5,7 +5,6 @@ import type { AppEnv } from './env'
 import type { ImportItem, Playlist, SourceAccountStatus } from '../shared/types'
 import {
   SESSION_COOKIE,
-  SESSION_MAX_AGE_SECONDS,
   createSsoSessionToken,
   isAdmin,
   readAdminSession,
@@ -686,7 +685,10 @@ app.get('/api/auth/sso/callback', async (c) => {
     secure: new URL(c.req.url).protocol === 'https:',
     sameSite: 'Lax',
     path: '/',
-    maxAge: SESSION_MAX_AGE_SECONDS,
+    maxAge: Math.max(
+      60,
+      result.sessionExpiresAt - Math.floor(Date.now() / 1000),
+    ),
   })
   const response = c.redirect(result.returnTo || '/admin', 303)
   for (const cookie of result.setCookies) {

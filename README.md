@@ -177,7 +177,7 @@ npx wrangler secret put SSO_INTERNAL_SECRET   # 与 sso-auth 相同
 npx wrangler secret put SSO_STATE_SECRET
 ```
 
-SSO 成功后签发本站的 `music_session` Cookie（30 天）；只接受 SSO 会话。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8787` 回调；新克隆按 `.dev.vars.example` 填写，构建后运行：
+SSO 成功后签发本站的 `music_session` Cookie，到期时间与 SSO 会话一致；只接受 SSO 会话。当前工作区的 `.dev.vars` 已配置生产 issuer 和 `127.0.0.1:8787` 回调；新克隆按 `.dev.vars.example` 填写，构建后运行：
 
 ```bash
 npm run build

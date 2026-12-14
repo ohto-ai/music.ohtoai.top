@@ -41,7 +41,7 @@ onMounted(async () => {
 })
 
 function ssoLogin() {
-  window.location.href = '/api/auth/sso/login?return_to=%2Fadmin'
+  window.location.href = `/api/auth/sso/login?return_to=%2Fadmin&_=${Date.now()}`
 }
 
 async function login() {

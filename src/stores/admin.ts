@@ -6,6 +6,8 @@ import { useLibraryStore } from './library'
 
 export const useAdminStore = defineStore('admin', () => {
   const authenticated = ref(false)
+  const email = ref<string | null>(null)
+  const avatarUrl = ref<string | null>(null)
   const checking = ref(true)
   const loading = ref(false)
   const data = ref<AdminData | null>(null)
@@ -17,9 +19,13 @@ export const useAdminStore = defineStore('admin', () => {
     try {
       const session = await api.session()
       authenticated.value = session.authenticated
+      email.value = session.email ?? null
+      avatarUrl.value = session.avatarUrl ?? null
       if (authenticated.value) await load()
     } catch {
       authenticated.value = false
+      email.value = null
+      avatarUrl.value = null
     } finally {
       checking.value = false
     }
@@ -30,6 +36,8 @@ export const useAdminStore = defineStore('admin', () => {
       await api.logout()
     } finally {
       authenticated.value = false
+      email.value = null
+      avatarUrl.value = null
       data.value = null
     }
   }
@@ -42,6 +50,8 @@ export const useAdminStore = defineStore('admin', () => {
     } catch (err: any) {
       if (err?.status === 401) {
         authenticated.value = false
+        email.value = null
+        avatarUrl.value = null
       } else {
         error.value = err instanceof Error ? err.message : String(err)
       }
@@ -57,6 +67,8 @@ export const useAdminStore = defineStore('admin', () => {
 
   return {
     authenticated,
+    email,
+    avatarUrl,
     checking,
     loading,
     data,

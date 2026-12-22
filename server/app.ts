@@ -35,6 +35,7 @@ import {
   now,
   optionalInt,
   sanitizeFileName,
+  sha256,
   sniffImageExt,
   text,
   uid,
@@ -640,11 +641,21 @@ app.delete('/api/explore/auth/kugou', async (c) => {
 // 登录
 // ---------------------------------------------------------------------------
 
+async function ssoAvatarUrl(email: string | null | undefined): Promise<string | null> {
+  const normalized = String(email || '').trim().toLowerCase()
+  if (!normalized) return null
+  const digest = await sha256(normalized)
+  const hash = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `https://avatar.ohtoai.top/avatar/${hash}?s=96&d=identicon`
+}
+
 app.get('/api/auth/session', async (c) => {
   const session = await readAdminSession(c.req.raw, c.env)
+  const email = session?.ssoEmail ?? null
   return c.json({
     authenticated: Boolean(session),
-    email: session?.ssoEmail ?? null,
+    email,
+    avatarUrl: await ssoAvatarUrl(email),
   })
 })
 

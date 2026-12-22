@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   AudioLines,
@@ -19,6 +19,8 @@ const route = useRoute()
 const router = useRouter()
 
 const ssoError = new URLSearchParams(window.location.search).get('sso_error')
+const avatarFailed = ref(false)
+watch(() => admin.avatarUrl, () => { avatarFailed.value = false })
 
 const titles: Record<string, string> = {
   'admin-songs': '歌曲库',
@@ -139,6 +141,22 @@ async function logout() {
           {{ admin.data.stats.songCount }} 首 · {{ admin.data.stats.albumCount }} 张专辑
         </span>
         <div class="spacer"></div>
+        <span v-if="admin.email" class="admin-user" :title="`ohtoai SSO · ${admin.email}`">
+          <img
+            v-if="admin.avatarUrl && !avatarFailed"
+            class="admin-user-avatar"
+            :src="admin.avatarUrl"
+            alt=""
+            width="28"
+            height="28"
+            referrerpolicy="no-referrer"
+            @error="avatarFailed = true"
+          >
+          <span v-else class="admin-user-avatar admin-user-avatar-fallback" aria-hidden="true">
+            {{ admin.email.trim().charAt(0).toUpperCase() }}
+          </span>
+          <span class="admin-user-email">{{ admin.email }}</span>
+        </span>
         <RouterLink to="/" class="btn btn-sm btn-ghost">
           <ExternalLink :size="14" />
           查看站点

@@ -108,7 +108,7 @@ export async function importItems(
   options: { fetchCover: boolean; fetchLyrics: boolean; neteaseCookie: string | null },
 ): Promise<ImportOutcome> {
   const existing = await env.DB.prepare(
-    'SELECT source_id FROM songs WHERE source = ? AND source_id IS NOT NULL',
+    'SELECT source_id FROM music_songs WHERE source = ? AND source_id IS NOT NULL',
   )
     .bind(source)
     .all<{ source_id: string }>()
@@ -147,7 +147,7 @@ export async function importItems(
   const ts = now()
   const statements = accepted.map(({ id, item }) =>
     env.DB.prepare(
-      `INSERT INTO songs (
+      `INSERT INTO music_songs (
         id, title, artist, album, album_artist, track_no, disc_no, year, genre,
         duration_ms, source, source_id, source_extra, cover_original_url,
         cover_mode, created_at, updated_at
@@ -207,13 +207,13 @@ export async function importItems(
       try {
         if (stored.key) {
           await env.DB.prepare(
-            `UPDATE songs SET cover_original_key = ?, cover_original_url = ?, cover_mode = 'original', updated_at = ? WHERE id = ?`,
+            `UPDATE music_songs SET cover_original_key = ?, cover_original_url = ?, cover_mode = 'original', updated_at = ? WHERE id = ?`,
           )
             .bind(stored.key, stored.url, now(), id)
             .run()
         } else if (stored.url) {
           await env.DB.prepare(
-            `UPDATE songs SET cover_original_url = ?, cover_mode = 'original', updated_at = ? WHERE id = ?`,
+            `UPDATE music_songs SET cover_original_url = ?, cover_mode = 'original', updated_at = ? WHERE id = ?`,
           )
             .bind(stored.url, now(), id)
             .run()
@@ -242,7 +242,7 @@ export async function importItems(
         }
         if (lrc.trim()) {
           await env.DB.prepare(
-            `UPDATE songs SET lrc = ?, lrc_translation = ?, updated_at = ? WHERE id = ?`,
+            `UPDATE music_songs SET lrc = ?, lrc_translation = ?, updated_at = ? WHERE id = ?`,
           )
             .bind(lrc, translation || null, now(), id)
             .run()

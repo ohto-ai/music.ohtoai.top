@@ -72,7 +72,7 @@
 ```bash
 npm install
 cp .dev.vars.example .dev.vars     # 修改 ADMIN_PASSWORD / 生成两个随机密钥
-npm run db:init:local
+npm run db:migrate:local
 npm run build
 npm run dev:worker                 # 终端 A：Worker + 本地 D1/R2，端口 8787
 npm run dev                        # 终端 B：Vite，端口 5173

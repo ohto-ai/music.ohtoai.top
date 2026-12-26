@@ -784,7 +784,7 @@ app.post('/api/admin/songs', async (c) => {
   const id = uid()
   const ts = now()
   await c.env.DB.prepare(
-    `INSERT INTO songs (
+    `INSERT INTO music_songs (
       id, title, artist, album, album_artist, track_no, disc_no, year, genre,
       duration_ms, source, source_id, source_extra, file_name, cover_mode, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'r2', NULL, NULL, ?, 'none', ?, ?)`,
@@ -828,7 +828,7 @@ app.put('/api/admin/songs/:id', async (c) => {
   const year = body.year === undefined ? row.year : optionalInt(body.year)
 
   await c.env.DB.prepare(
-    `UPDATE songs SET
+    `UPDATE music_songs SET
       title = ?, artist = ?, album = ?, album_artist = ?, track_no = ?, disc_no = ?,
       year = ?, genre = ?, updated_at = ?
      WHERE id = ?`,
@@ -850,8 +850,8 @@ app.delete('/api/admin/songs/:id', async (c) => {
   } catch {
     // 存储删除失败不阻止数据库清理
   }
-  await c.env.DB.prepare('DELETE FROM playlist_songs WHERE song_id = ?').bind(row.id).run()
-  await c.env.DB.prepare('DELETE FROM songs WHERE id = ?').bind(row.id).run()
+  await c.env.DB.prepare('DELETE FROM music_playlist_songs WHERE song_id = ?').bind(row.id).run()
+  await c.env.DB.prepare('DELETE FROM music_songs WHERE id = ?').bind(row.id).run()
   return c.json({ ok: true })
 })
 
@@ -887,7 +887,7 @@ app.put('/api/admin/songs/:id/audio', async (c) => {
   }
 
   await c.env.DB.prepare(
-    'UPDATE songs SET audio_key = ?, file_name = ?, file_size = ?, updated_at = ? WHERE id = ?',
+    'UPDATE music_songs SET audio_key = ?, file_name = ?, file_size = ?, updated_at = ? WHERE id = ?',
   )
     .bind(key, fileName, object.size, now(), row.id)
     .run()
@@ -925,13 +925,13 @@ app.put('/api/admin/songs/:id/cover', async (c) => {
 
   if (mode === 'custom') {
     await c.env.DB.prepare(
-      `UPDATE songs SET cover_custom_key = ?, cover_mode = 'custom', updated_at = ? WHERE id = ?`,
+      `UPDATE music_songs SET cover_custom_key = ?, cover_mode = 'custom', updated_at = ? WHERE id = ?`,
     )
       .bind(key, now(), row.id)
       .run()
   } else {
     await c.env.DB.prepare(
-      `UPDATE songs SET cover_original_key = ?, cover_original_url = NULL, cover_mode = 'original', updated_at = ? WHERE id = ?`,
+      `UPDATE music_songs SET cover_original_key = ?, cover_original_url = NULL, cover_mode = 'original', updated_at = ? WHERE id = ?`,
     )
       .bind(key, now(), row.id)
       .run()
@@ -948,7 +948,7 @@ async function applyCoverMode(
   const row = await getSongRow(c.env, rowId)
   if (!row) return fail(c, '歌曲不存在', 404)
   if (action === 'none') {
-    await c.env.DB.prepare(`UPDATE songs SET cover_mode = 'none', updated_at = ? WHERE id = ?`)
+    await c.env.DB.prepare(`UPDATE music_songs SET cover_mode = 'none', updated_at = ? WHERE id = ?`)
       .bind(now(), row.id)
       .run()
   } else if (action === 'remove-custom') {
@@ -961,7 +961,7 @@ async function applyCoverMode(
     }
     const mode = row.cover_original_key || row.cover_original_url ? 'original' : 'none'
     await c.env.DB.prepare(
-      `UPDATE songs SET cover_custom_key = NULL, cover_mode = ?, updated_at = ? WHERE id = ?`,
+      `UPDATE music_songs SET cover_custom_key = NULL, cover_mode = ?, updated_at = ? WHERE id = ?`,
     )
       .bind(mode, now(), row.id)
       .run()
@@ -976,7 +976,7 @@ async function applyCoverMode(
     }
     const mode = row.cover_original_key || row.cover_original_url ? 'original' : 'none'
     await c.env.DB.prepare(
-      `UPDATE songs SET cover_custom_key = NULL, cover_mode = ?, updated_at = ? WHERE id = ?`,
+      `UPDATE music_songs SET cover_custom_key = NULL, cover_mode = ?, updated_at = ? WHERE id = ?`,
     )
       .bind(mode, now(), row.id)
       .run()
@@ -1000,7 +1000,7 @@ app.put('/api/admin/songs/:id/lyrics', async (c) => {
   const lrc = typeof body.lrc === 'string' ? body.lrc.slice(0, 200_000) : ''
   const translation = typeof body.translation === 'string' ? body.translation.slice(0, 100_000) : ''
   await c.env.DB.prepare(
-    'UPDATE songs SET lrc = ?, lrc_translation = ?, updated_at = ? WHERE id = ?',
+    'UPDATE music_songs SET lrc = ?, lrc_translation = ?, updated_at = ? WHERE id = ?',
   )
     .bind(lrc.trim() || null, translation.trim() || null, now(), row.id)
     .run()
@@ -1133,7 +1133,7 @@ app.post('/api/admin/playlists', async (c) => {
   const id = uid()
   const ts = now()
   await c.env.DB.prepare(
-    'INSERT INTO playlists (id, name, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO music_playlists (id, name, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
   )
     .bind(id, name, description, ts, ts)
     .run()
@@ -1150,7 +1150,7 @@ app.post('/api/admin/playlists', async (c) => {
 
 app.put('/api/admin/playlists/:id', async (c) => {
   const id = c.req.param('id')
-  const row = await c.env.DB.prepare('SELECT * FROM playlists WHERE id = ?')
+  const row = await c.env.DB.prepare('SELECT * FROM music_playlists WHERE id = ?')
     .bind(id)
     .first<{ id: string; name: string; description: string }>()
   if (!row) return fail(c, '歌单不存在', 404)
@@ -1159,7 +1159,7 @@ app.put('/api/admin/playlists/:id', async (c) => {
   const name = body.name === undefined ? row.name : text(body.name, 120)
   if (!name) return fail(c, '歌单名称不能为空', 400)
   const description = body.description === undefined ? row.description : text(body.description, 500)
-  await c.env.DB.prepare('UPDATE playlists SET name = ?, description = ?, updated_at = ? WHERE id = ?')
+  await c.env.DB.prepare('UPDATE music_playlists SET name = ?, description = ?, updated_at = ? WHERE id = ?')
     .bind(name, description, now(), id)
     .run()
   return c.json({ ok: true })
@@ -1167,21 +1167,21 @@ app.put('/api/admin/playlists/:id', async (c) => {
 
 app.delete('/api/admin/playlists/:id', async (c) => {
   const id = c.req.param('id')
-  await c.env.DB.prepare('DELETE FROM playlist_songs WHERE playlist_id = ?').bind(id).run()
-  await c.env.DB.prepare('DELETE FROM playlists WHERE id = ?').bind(id).run()
+  await c.env.DB.prepare('DELETE FROM music_playlist_songs WHERE playlist_id = ?').bind(id).run()
+  await c.env.DB.prepare('DELETE FROM music_playlists WHERE id = ?').bind(id).run()
   return c.json({ ok: true })
 })
 
 app.put('/api/admin/playlists/:id/songs', async (c) => {
   const id = c.req.param('id')
-  const playlist = await c.env.DB.prepare('SELECT id FROM playlists WHERE id = ?')
+  const playlist = await c.env.DB.prepare('SELECT id FROM music_playlists WHERE id = ?')
     .bind(id)
     .first<{ id: string }>()
   if (!playlist) return fail(c, '歌单不存在', 404)
   const body = await readJson<{ songIds?: string[] }>(c)
   if (!body || !Array.isArray(body.songIds)) return fail(c, 'songIds 必须是数组', 400)
 
-  const all = await c.env.DB.prepare('SELECT id FROM songs').all<{ id: string }>()
+  const all = await c.env.DB.prepare('SELECT id FROM music_songs').all<{ id: string }>()
   const valid = new Set((all.results || []).map((row) => row.id))
   const ids: string[] = []
   for (const raw of body.songIds) {
@@ -1189,11 +1189,11 @@ app.put('/api/admin/playlists/:id/songs', async (c) => {
   }
   if (ids.length > 1000) ids.length = 1000
 
-  await c.env.DB.prepare('DELETE FROM playlist_songs WHERE playlist_id = ?').bind(id).run()
+  await c.env.DB.prepare('DELETE FROM music_playlist_songs WHERE playlist_id = ?').bind(id).run()
   for (let i = 0; i < ids.length; i += 100) {
     const statements = ids.slice(i, i + 100).map((songId, offset) =>
       c.env.DB.prepare(
-        'INSERT INTO playlist_songs (playlist_id, song_id, position) VALUES (?, ?, ?)',
+        'INSERT INTO music_playlist_songs (playlist_id, song_id, position) VALUES (?, ?, ?)',
       ).bind(id, songId, i + offset),
     )
     await c.env.DB.batch(statements)

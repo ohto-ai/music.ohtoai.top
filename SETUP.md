@@ -62,7 +62,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ### 1.3 初始化本地数据库
 
 ```bash
-npm run db:init:local
+npm run db:migrate:local
 ```
 
 本地数据保存在 `.wrangler/state/`。如果本地 D1 / R2 数据被测试内容弄乱，可以删除 `.wrangler/state` 后重新执行上面的命令（R2 本地文件也会一起清空）。
@@ -102,7 +102,7 @@ Vite 会把 `/api` 代理到 `127.0.0.1:8787`。
 ### 2.1 D1 数据库
 
 ```bash
-npx wrangler d1 create music-db
+npx wrangler d1 create ohtoai-apps-db
 ```
 
 把输出里的 `database_id` 填进 `wrangler.toml`：
@@ -110,14 +110,14 @@ npx wrangler d1 create music-db
 ```toml
 [[d1_databases]]
 binding = "DB"
-database_name = "music-db"
+database_name = "ohtoai-apps-db"
 database_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ```
 
 执行线上迁移：
 
 ```bash
-npm run db:init:remote
+npm run db:migrate:remote
 ```
 
 ### 2.2 R2 桶
@@ -323,7 +323,7 @@ curl -I https://media.ohtoai.top/does-not-exist
 ### D1
 
 ```bash
-npx wrangler d1 export music-db --remote --output backup.sql
+npx wrangler d1 export ohtoai-apps-db --remote --output backup.sql
 ```
 
 ### R2
@@ -345,7 +345,7 @@ npm run deploy
 如果新增了 `migrations/*.sql`：
 
 ```bash
-npx wrangler d1 execute music-db --remote --file=migrations/0002_xxx.sql
+npx wrangler d1 execute ohtoai-apps-db --remote --file=migrations/0002_xxx.sql
 ```
 
 ---
@@ -356,7 +356,7 @@ npx wrangler d1 execute music-db --remote --file=migrations/0002_xxx.sql
 | --- | --- |
 | `This Worker requires compatibility date ...` | wrangler 内置 workerd 比 `compatibility_date` 旧。降低 `compatibility_date`，或升级 wrangler / Node |
 | 管理端返回 503 | `ADMIN_PASSWORD` / `SESSION_SECRET` 没设置，或 Worker 没重启 |
-| `no such table: songs` | 没执行 D1 迁移：`npm run db:init:remote` |
+| `no such table: music_songs` | 没执行 D1 迁移：`npm run db:migrate:remote` |
 | 页面能开但音频 404 | `MEDIA_BASE` 写错，或 R2 自定义域名未 Active |
 | `media.ohtoai.top` 返回 1014 / 仍是 GitHub Pages | 该主机名已有旧的 DNS 记录。删除旧记录后，移除并重新添加 R2 Custom Domain |
 | 封面不显示 / 取色无效 | R2 CORS 未配置；执行 `r2 bucket cors set`，确认 `music.ohtoai.top` 在允许来源里 |

@@ -4,7 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 
-CREATE TABLE IF NOT EXISTS songs (
+CREATE TABLE IF NOT EXISTS music_songs (
   id                  TEXT PRIMARY KEY,
   title               TEXT NOT NULL,
   artist              TEXT NOT NULL DEFAULT '',
@@ -41,14 +41,14 @@ CREATE TABLE IF NOT EXISTS songs (
   updated_at          INTEGER NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_songs_album  ON songs (album);
-CREATE INDEX IF NOT EXISTS idx_songs_artist ON songs (artist);
-CREATE INDEX IF NOT EXISTS idx_songs_created ON songs (created_at DESC);
-CREATE UNIQUE INDEX IF NOT EXISTS uniq_songs_source
-  ON songs (source, source_id)
+CREATE INDEX IF NOT EXISTS idx_music_songs_album  ON music_songs (album);
+CREATE INDEX IF NOT EXISTS idx_music_songs_artist ON music_songs (artist);
+CREATE INDEX IF NOT EXISTS idx_music_songs_created ON music_songs (created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_music_songs_source
+  ON music_songs (source, source_id)
   WHERE source <> 'r2' AND source_id IS NOT NULL;
 
-CREATE TABLE IF NOT EXISTS playlists (
+CREATE TABLE IF NOT EXISTS music_playlists (
   id          TEXT PRIMARY KEY,
   name        TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
@@ -57,17 +57,17 @@ CREATE TABLE IF NOT EXISTS playlists (
   updated_at  INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS playlist_songs (
-  playlist_id TEXT NOT NULL REFERENCES playlists (id) ON DELETE CASCADE,
-  song_id     TEXT NOT NULL REFERENCES songs (id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS music_playlist_songs (
+  playlist_id TEXT NOT NULL REFERENCES music_playlists (id) ON DELETE CASCADE,
+  song_id     TEXT NOT NULL REFERENCES music_songs (id) ON DELETE CASCADE,
   position    INTEGER NOT NULL,
   PRIMARY KEY (playlist_id, song_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_playlist_songs_order
-  ON playlist_songs (playlist_id, position);
+CREATE INDEX IF NOT EXISTS idx_music_playlist_songs_order
+  ON music_playlist_songs (playlist_id, position);
 
-CREATE TABLE IF NOT EXISTS accounts (
+CREATE TABLE IF NOT EXISTS music_accounts (
   source      TEXT PRIMARY KEY CHECK (source IN ('netease', 'kugou')),
   -- AES-GCM 加密后的 Cookie（SOURCE_COOKIE_KEY 派生密钥），永远不下发给前端
   cookie_enc  TEXT,
@@ -76,18 +76,18 @@ CREATE TABLE IF NOT EXISTS accounts (
   updated_at  INTEGER
 );
 
-CREATE TABLE IF NOT EXISTS settings (
+CREATE TABLE IF NOT EXISTS music_settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
 
-INSERT OR IGNORE INTO settings (key, value) VALUES
+INSERT OR IGNORE INTO music_settings (key, value) VALUES
   ('netease_quality', 'exhigh'),
   ('kugou_quality', '320');
 
 -- 登录失败限流（只写失败记录）
-CREATE TABLE IF NOT EXISTS login_attempts (
+CREATE TABLE IF NOT EXISTS music_login_attempts (
   ip TEXT NOT NULL,
   ts INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts (ip, ts);
+CREATE INDEX IF NOT EXISTS idx_music_login_attempts ON music_login_attempts (ip, ts);

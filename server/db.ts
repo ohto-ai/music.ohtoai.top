@@ -137,26 +137,26 @@ export function toAdminSong(env: Env, row: SongRow): AdminSong {
 }
 
 export async function getSongRow(env: Env, id: string): Promise<SongRow | null> {
-  return env.DB.prepare('SELECT * FROM songs WHERE id = ?').bind(id).first<SongRow>()
+  return env.DB.prepare('SELECT * FROM music_songs WHERE id = ?').bind(id).first<SongRow>()
 }
 
 export async function getAllSongRows(env: Env): Promise<SongRow[]> {
   const result = await env.DB.prepare(
-    'SELECT * FROM songs ORDER BY created_at DESC',
+    'SELECT * FROM music_songs ORDER BY created_at DESC',
   ).all<SongRow>()
   return result.results ?? []
 }
 
 export async function getAllPlaylistRows(env: Env): Promise<PlaylistRow[]> {
   const result = await env.DB.prepare(
-    'SELECT * FROM playlists ORDER BY created_at DESC',
+    'SELECT * FROM music_playlists ORDER BY created_at DESC',
   ).all<PlaylistRow>()
   return result.results ?? []
 }
 
 export async function getAllPlaylistSongRows(env: Env): Promise<PlaylistSongRow[]> {
   const result = await env.DB.prepare(
-    'SELECT playlist_id, song_id, position FROM playlist_songs ORDER BY playlist_id, position',
+    'SELECT playlist_id, song_id, position FROM music_playlist_songs ORDER BY playlist_id, position',
   ).all<PlaylistSongRow>()
   return result.results ?? []
 }

@@ -12,8 +12,8 @@
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
-    "db:init:local": "wrangler d1 execute music-db --local --file=migrations/0001_init.sql",
-    "db:init:remote": "wrangler d1 execute music-db --remote --file=migrations/0001_init.sql"
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
     "@lucide/vue": "^1.90.0",

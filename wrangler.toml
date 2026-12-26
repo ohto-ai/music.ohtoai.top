@@ -20,10 +20,10 @@ assets = { directory = "./dist", binding = "ASSETS", not_found_handling = "singl
 
 [[d1_databases]]
 binding = "DB"
-database_name = "music-db"
-# 执行 `npx wrangler d1 create music-db` 后替换成真实 ID。
-# 本地开发（wrangler dev）会使用本地 SQLite，不依赖这个 ID。
-database_id = "757ba8d6-e973-4c2a-9be6-2ced835034b9"
+database_name = "ohtoai-apps-db"
+database_id = "dc1b92f4-ef6f-48cd-a189-0dbdac4998a1"
+migrations_dir = "migrations"
+migrations_table = "music_migrations"
 
 [[r2_buckets]]
 binding = "BUCKET"

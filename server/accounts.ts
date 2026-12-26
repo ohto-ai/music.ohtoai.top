@@ -60,7 +60,7 @@ export async function decryptSecret(env: Env, encoded: string): Promise<string |
 
 export async function getAccount(env: Env, source: AccountSource): Promise<AccountData | null> {
   const row = await env.DB.prepare(
-    'SELECT source, cookie_enc, profile, updated_at FROM accounts WHERE source = ?',
+    'SELECT source, cookie_enc, profile, updated_at FROM music_accounts WHERE source = ?',
   )
     .bind(source)
     .first<AccountRow>()
@@ -88,7 +88,7 @@ export async function saveAccount(
 ): Promise<void> {
   const encrypted = await encryptSecret(env, cookie)
   await env.DB.prepare(
-    `INSERT INTO accounts (source, cookie_enc, profile, updated_at)
+    `INSERT INTO music_accounts (source, cookie_enc, profile, updated_at)
      VALUES (?, ?, ?, ?)
      ON CONFLICT (source) DO UPDATE SET
        cookie_enc = excluded.cookie_enc,
@@ -100,11 +100,11 @@ export async function saveAccount(
 }
 
 export async function deleteAccount(env: Env, source: AccountSource): Promise<void> {
-  await env.DB.prepare('DELETE FROM accounts WHERE source = ?').bind(source).run()
+  await env.DB.prepare('DELETE FROM music_accounts WHERE source = ?').bind(source).run()
 }
 
 export async function getSetting(env: Env, key: string, fallback = ''): Promise<string> {
-  const row = await env.DB.prepare('SELECT value FROM settings WHERE key = ?')
+  const row = await env.DB.prepare('SELECT value FROM music_settings WHERE key = ?')
     .bind(key)
     .first<{ value: string }>()
   return row?.value ?? fallback
@@ -112,7 +112,7 @@ export async function getSetting(env: Env, key: string, fallback = ''): Promise<
 
 export async function setSetting(env: Env, key: string, value: string): Promise<void> {
   await env.DB.prepare(
-    `INSERT INTO settings (key, value) VALUES (?, ?)
+    `INSERT INTO music_settings (key, value) VALUES (?, ?)
      ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
   )
     .bind(key, value)

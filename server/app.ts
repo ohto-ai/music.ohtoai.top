@@ -11,9 +11,10 @@ import {
   sameOrigin,
 } from './auth'
 import {
+  adminPermission,
   beginSsoLogin,
+  checkSsoUserPermission,
   finishSsoLogin,
-  hasAdminPermission,
   ssoConfigured,
 } from './sso'
 import {
@@ -653,8 +654,12 @@ async function ssoAvatarUrl(email: string | null | undefined): Promise<string | 
 app.get('/api/auth/session', async (c) => {
   const session = await readAdminSession(c.req.raw, c.env)
   const email = session?.ssoEmail ?? null
+  const authorized = session
+    ? await checkSsoUserPermission(c.env, session.ssoSub, adminPermission(c.env))
+    : false
   return c.json({
     authenticated: Boolean(session),
+    authorized,
     email,
     avatarUrl: await ssoAvatarUrl(email),
   })
@@ -679,15 +684,6 @@ app.get('/api/auth/sso/callback', async (c) => {
       `/admin?sso_error=${encodeURIComponent(result.error)}`,
       302,
     )
-    for (const cookie of result.setCookies) {
-      response.headers.append('Set-Cookie', cookie)
-    }
-    return response
-  }
-
-  if (!(await hasAdminPermission(c.env, result.user))) {
-    deleteCookie(c, SESSION_COOKIE, { path: '/' })
-    const response = c.redirect('/admin?sso_error=no_permission', 302)
     for (const cookie of result.setCookies) {
       response.headers.append('Set-Cookie', cookie)
     }
@@ -730,7 +726,20 @@ app.post('/api/auth/logout', async (c) => {
 
 app.use('/api/admin/*', async (c, next) => {
   if (!sameOrigin(c.req.raw)) return fail(c, '跨域请求被拒绝', 403)
-  if (!(await isAdmin(c.req.raw, c.env))) return fail(c, '未登录或登录已过期', 401)
+  const session = await readAdminSession(c.req.raw, c.env)
+  if (!session) return fail(c, '未登录或登录已过期', 401)
+  const allowed = await checkSsoUserPermission(
+    c.env,
+    session.ssoSub,
+    adminPermission(c.env),
+  )
+  if (!allowed) {
+    return fail(
+      c,
+      `当前账户（${session.ssoEmail}）已登录，但没有音乐管理后台权限，请联系管理员分配权限组`,
+      403,
+    )
+  }
   await next()
 })
 

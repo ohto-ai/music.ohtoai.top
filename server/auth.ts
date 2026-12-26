@@ -5,7 +5,6 @@ import {
   constantTimeEqual,
   now,
 } from './util'
-import { adminPermission, checkSsoUserPermission } from './sso'
 
 export const SESSION_COOKIE = 'music_session'
 
@@ -72,9 +71,6 @@ export async function readAdminSession(
     if (typeof payload.exp !== 'number' || payload.exp <= now()) return null
     if (typeof payload.ssoEmail !== 'string' || !payload.ssoEmail) return null
     if (typeof payload.ssoSub !== 'string' || !payload.ssoSub) return null
-    if (!(await checkSsoUserPermission(env, payload.ssoSub, adminPermission(env)))) {
-      return null
-    }
     return payload
   } catch {
     return null

@@ -34,7 +34,7 @@ const pageTitle = computed(() => titles[String(route.name)] || '管理端')
 
 onMounted(async () => {
   await admin.check()
-  if (admin.authenticated && route.path === '/admin') {
+  if (admin.authenticated && admin.authorized && route.path === '/admin') {
     router.replace('/admin/songs')
   }
 })
@@ -78,6 +78,28 @@ async function logout() {
       <p class="dim" style="text-align: center; font-size: 12px; margin-top: 12px">
         管理密码入口已移除
       </p>
+      <RouterLink to="/" class="dim" style="display: block; text-align: center; margin-top: 18px; font-size: 12px">
+        返回音乐站
+      </RouterLink>
+    </div>
+  </div>
+
+  <div v-else-if="!admin.authorized" class="admin-login">
+    <div class="admin-login-card">
+      <span class="logo-mark" style="width: 46px; height: 46px; border-radius: 14px">
+        <AudioLines :size="24" />
+      </span>
+      <h1 class="admin-login-title">没有管理权限</h1>
+      <p class="admin-login-desc">
+        当前账户<span v-if="admin.email">（{{ admin.email }}）</span>已登录，但没有音乐管理后台权限，请联系管理员分配权限组。
+      </p>
+      <a
+        class="btn btn-primary"
+        href="https://sso.ohtoai.top/account"
+        style="width: 100%; justify-content: center"
+      >
+        管理 SSO 账号
+      </a>
       <RouterLink to="/" class="dim" style="display: block; text-align: center; margin-top: 18px; font-size: 12px">
         返回音乐站
       </RouterLink>

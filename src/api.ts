@@ -127,7 +127,7 @@ export const api = {
     },
   },
 
-  session: () => request<{ authenticated: boolean; email?: string | null; avatarUrl?: string | null }>('/api/auth/session'),
+  session: () => request<{ authenticated: boolean; authorized?: boolean; email?: string | null; avatarUrl?: string | null }>('/api/auth/session'),
   logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
 
   admin: {

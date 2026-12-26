@@ -5,13 +5,17 @@ import {
   constantTimeEqual,
   now,
 } from './util'
+import { adminPermission, checkSsoUserPermission } from './sso'
 
 export const SESSION_COOKIE = 'music_session'
 
 interface SessionPayload {
+  v: 2
   exp: number
   /** 只接受由 ohtoai SSO 回调签发的会话。 */
   ssoEmail: string
+  /** SSO 账户 ID，用于实时复核管理权限。 */
+  ssoSub: string
 }
 
 function secret(env: Env): string | null {
@@ -34,12 +38,15 @@ async function sign(env: Env, value: string): Promise<string | null> {
 
 export async function createSsoSessionToken(
   env: Env,
-  email: string,
+  user: { sub: string; email?: string },
   sessionExpiresAt: number,
 ): Promise<string | null> {
+  const email = user.email?.trim() || user.sub
   const payload: SessionPayload = {
+    v: 2,
     exp: sessionExpiresAt * 1000,
     ssoEmail: email,
+    ssoSub: user.sub,
   }
   const body = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)))
   const signature = await sign(env, body)
@@ -61,8 +68,13 @@ export async function readAdminSession(
   if (!expected || !constantTimeEqual(expected, signature)) return null
   try {
     const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(body))) as SessionPayload
+    if (payload.v !== 2) return null
     if (typeof payload.exp !== 'number' || payload.exp <= now()) return null
     if (typeof payload.ssoEmail !== 'string' || !payload.ssoEmail) return null
+    if (typeof payload.ssoSub !== 'string' || !payload.ssoSub) return null
+    if (!(await checkSsoUserPermission(env, payload.ssoSub, adminPermission(env)))) {
+      return null
+    }
     return payload
   } catch {
     return null

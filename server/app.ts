@@ -13,6 +13,7 @@ import {
 import {
   beginSsoLogin,
   finishSsoLogin,
+  hasAdminPermission,
   ssoConfigured,
 } from './sso'
 import {
@@ -684,9 +685,18 @@ app.get('/api/auth/sso/callback', async (c) => {
     return response
   }
 
+  if (!(await hasAdminPermission(c.env, result.user))) {
+    deleteCookie(c, SESSION_COOKIE, { path: '/' })
+    const response = c.redirect('/admin?sso_error=no_permission', 302)
+    for (const cookie of result.setCookies) {
+      response.headers.append('Set-Cookie', cookie)
+    }
+    return response
+  }
+
   const token = await createSsoSessionToken(
     c.env,
-    result.user.email?.trim() || result.user.sub,
+    result.user,
     result.sessionExpiresAt,
   )
   if (!token) {

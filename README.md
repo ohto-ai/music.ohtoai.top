@@ -52,7 +52,7 @@
 - 编辑歌曲信息：标题、歌手、专辑、专辑歌手、音轨号、碟号、年份、流派
 - 封面：上传自定义、**还原原始封面**、移除
 - 歌词：网易云 / LRCLIB 搜索、上传 `.lrc`、手动编辑
-- 公开歌单：新建、编辑、排序歌曲
+- 公开歌单：新建、编辑、排序歌曲；编辑弹窗里的「AI 生成」会让 Cloudflare Workers AI 根据歌单名称和歌曲生成一句中文简介（只填进输入框，保存后生效）
 - 管理端只负责**本地上传 + 曲库 + 公开歌单**；旧的外部导入页仍保留在 `/admin/import`，但已从导航隐藏
 
 ## 技术栈
@@ -95,6 +95,7 @@ npm run dev                        # 终端 B：Vite，端口 5173
 │   ├── netease.ts          # 网易云搜索 / 歌词 / 播放 / 扫码
 │   ├── kugou.ts            # 酷狗搜索 / 歌词 / 播放 / 扫码
 │   ├── lyrics.ts           # 网易云 + LRCLIB 歌词搜索
+│   ├── ai.ts               # Workers AI：AI 推荐歌单简介
 │   └── import.ts           # 旧版导入（后台保留）
 ├── shared/types.ts
 ├── src/
@@ -198,6 +199,9 @@ npm run dev:worker
 | R2 | 10 GB 存储 | 只存管理端上传的本地歌曲；外部歌曲不占 R2 |
 | R2 操作 | 100 万 A / 1000 万 B 每月 | 上传和读取；建议给媒体域名加缓存规则 |
 | D1 | 5 GB、500 万读 / 10 万写每天 | 曲库、公开歌单、旧管理端账号；**不存访客凭证** |
+| Workers AI | 10,000 Neurons/天 | 仅管理端「AI 生成歌单简介」按需调用，单次约几个 Neurons；同一账号下所有 Worker 共用额度，Free 计划超额返回 429 |
+
+> AI 简介通过 `wrangler.toml` 的 `[ai] binding = "AI"` 绑定，部署时自动生效；没绑定只会让 `POST /api/admin/playlists/suggest-description` 返回 503，其余功能不受影响。本地 `wrangler dev` 调用 AI 也走真实账户、消耗 Neurons。
 
 其他限制：
 

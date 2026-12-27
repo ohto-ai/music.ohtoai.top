@@ -2,6 +2,8 @@ export interface Env {
   DB: D1Database
   BUCKET: R2Bucket
   ASSETS: Fetcher
+  /** Workers AI 绑定，供 AI 推荐歌单简介使用；未绑定时对应接口返回 503。 */
+  AI?: Ai
   MEDIA_BASE: string
   SITE_NAME: string
   DEFAULT_NETEASE_QUALITY: string

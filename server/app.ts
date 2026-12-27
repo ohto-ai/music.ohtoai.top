@@ -68,6 +68,7 @@ import {
 } from './kugou'
 import { importItems } from './import'
 import { bestLyricsFor, searchLyricsCandidates } from './lyrics'
+import { suggestPlaylistDescription, type PlaylistDescriptionSong } from './ai'
 import { allowRequest } from './ratelimit'
 import {
   clearVisitorAuth,
@@ -1123,6 +1124,59 @@ app.get('/api/admin/lyrics/search', async (c) => {
 app.get('/api/admin/playlists', async (c) => {
   const library = await buildLibrary(c.env)
   return c.json({ playlists: library.playlists })
+})
+
+// AI 推荐歌单简介（Workers AI，按 Neurons 计费）。只返回建议、不写库；
+// 管理员确认后由 PUT /api/admin/playlists/:id 保存。name / songIds 来自编辑弹窗里的草稿，
+// 歌曲元数据由服务端按 id 从曲库读取，不信任请求体里的标题。
+app.post('/api/admin/playlists/suggest-description', async (c) => {
+  if (!c.env.AI) {
+    return fail(c, '服务端未配置 Workers AI 绑定（wrangler.toml 的 [ai] binding = "AI"）', 503)
+  }
+  const body = await readJson<{ name?: unknown; songIds?: unknown }>(c)
+  if (!body) return fail(c, '请求体不是合法 JSON', 400)
+
+  const name = text(body.name, 120)
+  const rawIds = Array.isArray(body.songIds) ? body.songIds : []
+  const songIds: string[] = []
+  for (const raw of rawIds) {
+    if (typeof raw === 'string' && raw && !songIds.includes(raw)) songIds.push(raw)
+    if (songIds.length >= 60) break
+  }
+  if (!name && songIds.length === 0) {
+    return fail(c, '缺少歌单名称和歌曲，无法生成简介', 400)
+  }
+
+  const songs: PlaylistDescriptionSong[] = []
+  if (songIds.length > 0) {
+    const placeholders = songIds.map(() => '?').join(', ')
+    const { results } = await c.env.DB
+      .prepare(`SELECT id, title, artist, album, genre FROM music_songs WHERE id IN (${placeholders})`)
+      .bind(...songIds)
+      .all<{ id: string; title: string; artist: string; album: string; genre: string }>()
+    const byId = new Map((results || []).map((row) => [row.id, row]))
+    for (const id of songIds) {
+      const row = byId.get(id)
+      if (!row) continue
+      songs.push({
+        title: text(row.title, 120),
+        artist: text(row.artist, 100),
+        album: text(row.album, 100),
+        genre: text(row.genre, 50),
+      })
+    }
+    if (!name && songs.length === 0) {
+      return fail(c, '歌单里的歌曲已不在曲库中，无法生成简介', 400)
+    }
+  }
+
+  try {
+    const description = await suggestPlaylistDescription(c.env.AI, { name, songs })
+    return c.json({ description })
+  } catch (err) {
+    console.error('suggest-description AI run failed:', err)
+    return fail(c, 'AI 生成简介失败，请稍后再试', 502)
+  }
 })
 
 app.post('/api/admin/playlists', async (c) => {

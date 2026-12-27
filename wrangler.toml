@@ -33,6 +33,11 @@ bucket_name = "music-ohtoai"
 binding = "SSO_AUTH"
 service = "sso-auth"
 
+# Workers AI：AI 推荐歌单简介（/api/admin/playlists/suggest-description），
+# 按 Neurons 计费（免费额度每天 10,000，同一账号下所有 Worker 共用）。
+[ai]
+binding = "AI"
+
 # ---------- 配置项 ----------
 
 [vars]

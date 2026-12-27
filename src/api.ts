@@ -232,6 +232,11 @@ export const api = {
         method: 'PUT',
         body: jsonBody({ name, description }),
       }),
+    suggestPlaylistDescription: (name: string, songIds: string[]) =>
+      request<{ description: string }>('/api/admin/playlists/suggest-description', {
+        method: 'POST',
+        body: jsonBody({ name, songIds }),
+      }),
     deletePlaylist: (id: string) =>
       request<{ ok: true }>(`/api/admin/playlists/${encodeURIComponent(id)}`, {
         method: 'DELETE',

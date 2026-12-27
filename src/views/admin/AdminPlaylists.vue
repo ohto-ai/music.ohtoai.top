@@ -7,6 +7,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from '@lucide/vue'
@@ -33,6 +34,8 @@ const draftDescription = ref('')
 const draftSongIds = ref<string[]>([])
 const pickerQuery = ref('')
 const saving = ref(false)
+const aiBusy = ref(false)
+let aiSeq = 0
 
 const playlists = computed(() => admin.data?.playlists ?? [])
 
@@ -75,7 +78,34 @@ function openEdit(playlist: Playlist) {
   draftDescription.value = playlist.description || ''
   draftSongIds.value = [...playlist.songIds]
   pickerQuery.value = ''
+  aiSeq += 1
+  aiBusy.value = false
   editorOpen.value = true
+}
+
+async function suggestDescription() {
+  if (aiBusy.value || saving.value) return
+  if (!draftName.value.trim() && draftSongIds.value.length === 0) {
+    toast.push('先填写歌单名称或添加歌曲，再让 AI 生成简介', 'error')
+    return
+  }
+  const seq = ++aiSeq
+  aiBusy.value = true
+  try {
+    const result = await api.admin.suggestPlaylistDescription(
+      draftName.value.trim(),
+      draftSongIds.value,
+    )
+    if (seq !== aiSeq || !editorOpen.value) return
+    draftDescription.value = result.description
+    toast.push('已生成简介，保存歌单后生效', 'success')
+  } catch (error) {
+    if (seq === aiSeq && editorOpen.value) {
+      toast.push(error instanceof Error ? error.message : '生成失败', 'error')
+    }
+  } finally {
+    if (seq === aiSeq) aiBusy.value = false
+  }
 }
 
 function addSong(songId: string) {
@@ -183,10 +213,28 @@ async function removePlaylist(playlist: Playlist) {
           <span class="form-label">歌单名称</span>
           <input v-model="draftName" class="input" />
         </label>
-        <label class="form-field">
-          <span class="form-label">简介</span>
-          <input v-model="draftDescription" class="input" placeholder="可选" />
-        </label>
+        <div class="form-field">
+          <span class="form-label-row">
+            <label class="form-label" for="playlist-description">简介</label>
+            <button
+              class="btn btn-sm btn-ghost"
+              type="button"
+              :disabled="aiBusy || saving"
+              title="让 Workers AI 根据歌单名称和歌曲生成一句简介"
+              @click="suggestDescription"
+            >
+              <Sparkles :size="13" color="var(--accent)" />
+              {{ aiBusy ? '生成中…' : 'AI 生成' }}
+            </button>
+          </span>
+          <input
+            id="playlist-description"
+            v-model="draftDescription"
+            class="input"
+            maxlength="500"
+            placeholder="可选"
+          />
+        </div>
       </div>
 
       <div class="playlist-editor">
@@ -256,6 +304,18 @@ async function removePlaylist(playlist: Playlist) {
 </template>
 
 <style scoped>
+.form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.form-label-row .btn-sm {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
 .playlist-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
